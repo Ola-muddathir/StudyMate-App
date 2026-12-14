@@ -12,11 +12,14 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-
+import android.content.Intent
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
 @Composable
 fun HomeScreen(viewModel: DashboardViewModel) {
 
     val dashboardState by viewModel.dashboardState.collectAsState()
+    val context = LocalContext.current
     Scaffold { paddingValues ->
 
         LazyColumn(
@@ -43,6 +46,29 @@ fun HomeScreen(viewModel: DashboardViewModel) {
                     text = "Stay organized and achieve your goals."
                 )
             }
+
+            item {
+                Button(
+                    onClick = {
+                        val launchIntent = context.packageManager
+                            .getLaunchIntentForPackage("com.example.focus_coach")
+
+                        if (launchIntent != null) {
+                            context.startActivity(launchIntent)
+                        } else {
+                            Toast.makeText(
+                                context,
+                                "AI Focus Coach is not installed",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Start Focus Session")
+                }
+            }
+
 
             item {
                 Text(

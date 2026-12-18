@@ -1,4 +1,11 @@
+
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:fluttertoast/fluttertoast.dart';
+
+import 'agent_service.dart';
+import 'stats_screen.dart';
 
 void main() {
   runApp(const MyApp());
@@ -7,115 +14,706 @@ void main() {
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      debugShowCheckedModeBanner: false,
+      title: 'Focus Coach',
       theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF2563B8),
+        ),
+        fontFamily: 'Roboto',
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      home: const FocusHomePage(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
+class FocusHomePage extends StatefulWidget {
+  const FocusHomePage({super.key});
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<FocusHomePage> createState() => _FocusHomePageState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
+class _FocusHomePageState extends State<FocusHomePage> {
+  // Timer state
+  Timer? _timer;
 
-  void _incrementCounter() {
+  int _plannedMinutes = 25;
+  Duration _remaining = const Duration(minutes: 25);
+
+  bool _isRunning = false;
+  String _currentSubject = 'Study Session';
+
+  // Session data
+  final List<String> _completedSessions = [];
+  int _totalMinutes = 0;
+
+  // Theme
+  Color _bgColor = const Color(0xFFF1F6FF);
+
+  // AI Assistant
+  final AgentService _agentService = AgentService();
+  final TextEditingController _promptController =
+  TextEditingController();
+
+  String _assistantReply =
+      'Hello! I am your AI study assistant. How can I help you?';
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _promptController.dispose();
+    super.dispose();
+  }
+
+  String get _formattedTime {
+    final minutes = _remaining.inMinutes;
+    final seconds = _remaining.inSeconds % 60;
+
+    return '${minutes.toString().padLeft(2, '0')}:'
+        '${seconds.toString().padLeft(2, '0')}';
+  }
+
+  void _startTimer() {
+    if (_isRunning) return;
+
+    if (_remaining.inSeconds <= 0) {
+      _remaining = Duration(minutes: _plannedMinutes);
+    }
+
     setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
+      _isRunning = true;
     });
+
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+
+      if (_remaining.inSeconds <= 1) {
+        timer.cancel();
+
+        setState(() {
+          _remaining = Duration.zero;
+          _isRunning = false;
+        });
+
+        Fluttertoast.showToast(
+          msg: 'Focus session completed!',
+        );
+      } else {
+        setState(() {
+          _remaining -= const Duration(seconds: 1);
+        });
+      }
+    });
+
+    Fluttertoast.showToast(msg: 'Focus timer started!');
+  }
+
+  void _pauseTimer() {
+    _timer?.cancel();
+
+    setState(() {
+      _isRunning = false;
+    });
+
+    Fluttertoast.showToast(msg: 'Timer paused!');
+  }
+
+  void _resetTimer() {
+    _timer?.cancel();
+
+    setState(() {
+      _isRunning = false;
+      _remaining = Duration(minutes: _plannedMinutes);
+    });
+
+    Fluttertoast.showToast(msg: 'Timer reset!');
+  }
+
+  void _startCustomTimer(int minutes, String subject) {
+    if (minutes <= 0) return;
+
+    _timer?.cancel();
+
+    setState(() {
+      _plannedMinutes = minutes;
+      _remaining = Duration(minutes: minutes);
+      _currentSubject =
+      subject.trim().isEmpty ? 'Study Session' : subject.trim();
+      _isRunning = false;
+    });
+
+    _startTimer();
+  }
+
+  void _addSession(String title) {
+    final sessionTitle = title.trim();
+
+    if (sessionTitle.isEmpty) return;
+
+    setState(() {
+      _completedSessions.add(sessionTitle);
+      _totalMinutes += _plannedMinutes;
+    });
+
+    Fluttertoast.showToast(msg: 'Study session saved!');
+  }
+
+  Color _getThemeColor(String colorName) {
+    switch (colorName.toUpperCase()) {
+      case 'BLUE':
+        return const Color(0xFFF1F6FF);
+      case 'GREEN':
+        return const Color(0xFFF0FAF4);
+      case 'PURPLE':
+        return const Color(0xFFF6F1FF);
+      case 'YELLOW':
+        return const Color(0xFFFFF9E8);
+      case 'WHITE':
+        return Colors.white;
+      default:
+        return const Color(0xFFF1F6FF);
+    }
+  }
+
+  Future<void> _openStats() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => StatsScreen(
+          sessions: _completedSessions,
+          totalMinutes: _totalMinutes,
+        ),
+      ),
+    );
+  }
+
+  // Execute commands returned by Member 4's AgentService.
+  Future<void> _executeCommand(String command) async {
+    if (command.startsWith('START_TIMER=')) {
+      final value = command.substring('START_TIMER='.length);
+      final separator = value.indexOf(':');
+
+      if (separator == -1) return;
+
+      final minutes = int.tryParse(
+        value.substring(0, separator).trim(),
+      );
+
+      final subject = value.substring(separator + 1).trim();
+
+      if (minutes != null && minutes > 0) {
+        _startCustomTimer(minutes, subject);
+      }
+    } else if (command == 'STOP_TIMER') {
+      _pauseTimer();
+    } else if (command.startsWith('COLOR=')) {
+      final colorName = command.substring('COLOR='.length).trim();
+
+      setState(() {
+        _bgColor = _getThemeColor(colorName);
+      });
+
+      Fluttertoast.showToast(msg: 'Theme color updated!');
+    } else if (command.startsWith('ADD_SESSION=')) {
+      final title = command.substring('ADD_SESSION='.length);
+      _addSession(title);
+    } else if (command == 'SHOW_STATS') {
+      await _openStats();
+    }
+  }
+
+  Future<void> _sendPrompt() async {
+    final prompt = _promptController.text.trim();
+
+    if (prompt.isEmpty) return;
+
+    _promptController.clear();
+
+    setState(() {
+      _assistantReply = 'Thinking...';
+    });
+
+    try {
+      final response = await _agentService.sendPrompt(prompt);
+
+      if (!mounted) return;
+
+      setState(() {
+        _assistantReply = response.replyText;
+      });
+
+      for (final command in response.commands) {
+        if (!mounted) return;
+        await _executeCommand(command);
+      }
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        _assistantReply =
+        'AI service is not ready yet. Please try again later.';
+      });
+
+      Fluttertoast.showToast(
+        msg: 'Could not connect to AI service.',
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
+    final progress = _plannedMinutes > 0
+        ? _remaining.inSeconds / (_plannedMinutes * 60)
+        : 0.0;
+
     return Scaffold(
+      backgroundColor: _bgColor,
       appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
-      ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
+        backgroundColor: _bgColor,
+        elevation: 0,
+        title: const Row(
           children: [
-            const Text('You have pushed the button this many times:'),
+            Icon(
+              Icons.psychology_alt_rounded,
+              color: Color(0xFF2563B8),
+              size: 30,
+            ),
+            SizedBox(width: 10),
             Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
+              'Focus Coach',
+              style: TextStyle(
+                color: Color(0xFF173B70),
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ],
         ),
+        actions: [
+          IconButton(
+            onPressed: _openStats,
+            icon: const Icon(
+              Icons.bar_chart_rounded,
+              color: Color(0xFF2563B8),
+            ),
+            tooltip: 'Study Summary',
+          ),
+        ],
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            const Text(
+              'Hello, Student! 👋',
+              style: TextStyle(
+                fontSize: 25,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF173B70),
+              ),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Stay focused and achieve your goals.',
+              style: TextStyle(
+                fontSize: 14,
+                color: Color(0xFF71839B),
+              ),
+            ),
+
+            const SizedBox(height: 25),
+
+            // Pomodoro Timer Card
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(25),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF2563B8)
+                        .withValues(alpha: 0.08),
+                    blurRadius: 18,
+                    offset: const Offset(0, 7),
+                  ),
+                ],
+              ),
+              child: Column(
+                children: [
+                  const Text(
+                    'FOCUS SESSION',
+                    style: TextStyle(
+                      color: Color(0xFF5278A8),
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 2,
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _currentSubject,
+                    style: const TextStyle(
+                      color: Color(0xFF173B70),
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 25),
+
+                  SizedBox(
+                    width: 205,
+                    height: 205,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        SizedBox.expand(
+                          child: CircularProgressIndicator(
+                            value: progress.clamp(0.0, 1.0),
+                            strokeWidth: 10,
+                            backgroundColor: const Color(0xFFE5EDF8),
+                            valueColor:
+                            const AlwaysStoppedAnimation<Color>(
+                              Color(0xFF3478CE),
+                            ),
+                            strokeCap: StrokeCap.round,
+                          ),
+                        ),
+                        Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              _formattedTime,
+                              style: const TextStyle(
+                                fontSize: 43,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF173B70),
+                              ),
+                            ),
+                            Text(
+                              _isRunning ? 'Stay focused' : 'Ready to focus?',
+                              style: const TextStyle(
+                                color: Color(0xFF8092AA),
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 25),
+
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      ElevatedButton.icon(
+                        onPressed: _isRunning ? _pauseTimer : _startTimer,
+                        icon: Icon(
+                          _isRunning ? Icons.pause : Icons.play_arrow,
+                        ),
+                        label: Text(_isRunning ? 'Pause' : 'Start'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF2563B8),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 25,
+                            vertical: 14,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      OutlinedButton.icon(
+                        onPressed: _resetTimer,
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Reset'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFF2563B8),
+                          side: const BorderSide(
+                            color: Color(0xFF2563B8),
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 14,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 25),
+
+            // Study statistics
+            Row(
+              children: [
+                Expanded(
+                  child: _buildStatCard(
+                    icon: Icons.check_circle_outline,
+                    title: 'Sessions',
+                    value: '${_completedSessions.length}',
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _buildStatCard(
+                    icon: Icons.access_time,
+                    title: 'Minutes',
+                    value: '$_totalMinutes',
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 28),
+
+            // Study Sessions
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Study Sessions',
+                  style: TextStyle(
+                    color: Color(0xFF173B70),
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Text(
+                  '${_completedSessions.length} completed',
+                  style: const TextStyle(
+                    color: Color(0xFF8092AA),
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+
+            if (_completedSessions.isEmpty)
+              Container(
+                padding: const EdgeInsets.all(22),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: const Column(
+                  children: [
+                    Icon(
+                      Icons.menu_book_rounded,
+                      size: 38,
+                      color: Color(0xFF8EABD0),
+                    ),
+                    SizedBox(height: 10),
+                    Text(
+                      'No study sessions yet',
+                      style: TextStyle(
+                        color: Color(0xFF71839B),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    SizedBox(height: 4),
+                    Text(
+                      'Your completed sessions will appear here.',
+                      style: TextStyle(
+                        color: Color(0xFF9AA9BC),
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: _completedSessions.length,
+                itemBuilder: (context, index) {
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(15),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Row(
+                      children: [
+                        const CircleAvatar(
+                          backgroundColor: Color(0xFFE7F0FF),
+                          child: Icon(
+                            Icons.menu_book_rounded,
+                            color: Color(0xFF3478CE),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            _completedSessions[index],
+                            style: const TextStyle(
+                              color: Color(0xFF173B70),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        const Icon(
+                          Icons.check_circle,
+                          color: Color(0xFF42A878),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+
+            const SizedBox(height: 28),
+
+            // AI Assistant
+            const Text(
+              'AI Study Assistant',
+              style: TextStyle(
+                color: Color(0xFF173B70),
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(
+                        Icons.smart_toy_rounded,
+                        color: Color(0xFF3478CE),
+                        size: 25,
+                      ),
+                      SizedBox(width: 8),
+                      Text(
+                        'Your AI Coach',
+                        style: TextStyle(
+                          color: Color(0xFF173B70),
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    _assistantReply,
+                    style: const TextStyle(
+                      color: Color(0xFF607795),
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 15),
+                  TextField(
+                    controller: _promptController,
+                    decoration: InputDecoration(
+                      hintText: 'Ask your AI coach...',
+                      filled: true,
+                      fillColor: const Color(0xFFF3F7FD),
+                      suffixIcon: IconButton(
+                        onPressed: _sendPrompt,
+                        icon: const Icon(
+                          Icons.send_rounded,
+                          color: Color(0xFF2563B8),
+                        ),
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                    onSubmitted: (_) => _sendPrompt(),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 25),
+
+            // Summary button
+            SizedBox(
+              height: 52,
+              child: ElevatedButton.icon(
+                onPressed: _openStats,
+                icon: const Icon(Icons.bar_chart_rounded),
+                label: const Text('View Study Summary'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF2563B8),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 20),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatCard({
+    required IconData icon,
+    required String title,
+    required String value,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        children: [
+          Icon(
+            icon,
+            color: const Color(0xFF3478CE),
+            size: 27,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            value,
+            style: const TextStyle(
+              color: Color(0xFF173B70),
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          Text(
+            title,
+            style: const TextStyle(
+              color: Color(0xFF8092AA),
+              fontSize: 12,
+            ),
+          ),
+        ],
       ),
     );
   }

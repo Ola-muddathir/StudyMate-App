@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -22,7 +21,7 @@ class MyApp extends StatelessWidget {
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF2563B8),
+          seedColor: const Color(0xFF8B5CF6),
         ),
         fontFamily: 'Roboto',
       ),
@@ -53,7 +52,7 @@ class _FocusHomePageState extends State<FocusHomePage> {
   int _totalMinutes = 0;
 
   // Theme
-  Color _bgColor = const Color(0xFFF1F6FF);
+  Color _bgColor = const Color(0xFFFFFFFF);
 
   // AI Assistant
   final AgentService _agentService = AgentService();
@@ -169,17 +168,17 @@ class _FocusHomePageState extends State<FocusHomePage> {
   Color _getThemeColor(String colorName) {
     switch (colorName.toUpperCase()) {
       case 'BLUE':
-        return const Color(0xFFF1F6FF);
+        return const Color(0xFFFFFFFF);
       case 'GREEN':
-        return const Color(0xFFF0FAF4);
+        return const Color(0xFFF7F5FC);
       case 'PURPLE':
-        return const Color(0xFFF6F1FF);
+        return const Color(0xFFF7F5FC);
       case 'YELLOW':
-        return const Color(0xFFFFF9E8);
+        return const Color(0xFFF7F5FC);
       case 'WHITE':
         return Colors.white;
       default:
-        return const Color(0xFFF1F6FF);
+        return const Color(0xFFFFFFFF);
     }
   }
 
@@ -283,14 +282,14 @@ class _FocusHomePageState extends State<FocusHomePage> {
           children: [
             Icon(
               Icons.psychology_alt_rounded,
-              color: Color(0xFF2563B8),
+              color: Color(0xFF8B5CF6),
               size: 30,
             ),
             SizedBox(width: 10),
             Text(
               'Focus Coach',
               style: TextStyle(
-                color: Color(0xFF173B70),
+                color: Color(0xFF302344),
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -301,7 +300,7 @@ class _FocusHomePageState extends State<FocusHomePage> {
             onPressed: _openStats,
             icon: const Icon(
               Icons.bar_chart_rounded,
-              color: Color(0xFF2563B8),
+              color: Color(0xFF8B5CF6),
             ),
             tooltip: 'Study Summary',
           ),
@@ -316,7 +315,7 @@ class _FocusHomePageState extends State<FocusHomePage> {
               style: TextStyle(
                 fontSize: 25,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF173B70),
+                color: Color(0xFF302344),
               ),
             ),
             const SizedBox(height: 6),
@@ -324,7 +323,7 @@ class _FocusHomePageState extends State<FocusHomePage> {
               'Stay focused and achieve your goals.',
               style: TextStyle(
                 fontSize: 14,
-                color: Color(0xFF71839B),
+                color: Color(0xFF796B89),
               ),
             ),
 
@@ -338,7 +337,7 @@ class _FocusHomePageState extends State<FocusHomePage> {
                 borderRadius: BorderRadius.circular(25),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF2563B8)
+                    color: const Color(0xFF8B5CF6)
                         .withValues(alpha: 0.08),
                     blurRadius: 18,
                     offset: const Offset(0, 7),
@@ -350,7 +349,7 @@ class _FocusHomePageState extends State<FocusHomePage> {
                   const Text(
                     'FOCUS SESSION',
                     style: TextStyle(
-                      color: Color(0xFF5278A8),
+                      color: Color(0xFF6D28D9),
                       fontWeight: FontWeight.bold,
                       letterSpacing: 2,
                       fontSize: 13,
@@ -360,7 +359,7 @@ class _FocusHomePageState extends State<FocusHomePage> {
                   Text(
                     _currentSubject,
                     style: const TextStyle(
-                      color: Color(0xFF173B70),
+                      color: Color(0xFF302344),
                       fontSize: 17,
                       fontWeight: FontWeight.w600,
                     ),
@@ -378,10 +377,10 @@ class _FocusHomePageState extends State<FocusHomePage> {
                           child: CircularProgressIndicator(
                             value: progress.clamp(0.0, 1.0),
                             strokeWidth: 10,
-                            backgroundColor: const Color(0xFFE5EDF8),
+                            backgroundColor: const Color(0xFFE9E1F5),
                             valueColor:
                             const AlwaysStoppedAnimation<Color>(
-                              Color(0xFF3478CE),
+                              Color(0xFF8B5CF6),
                             ),
                             strokeCap: StrokeCap.round,
                           ),
@@ -394,13 +393,13 @@ class _FocusHomePageState extends State<FocusHomePage> {
                               style: const TextStyle(
                                 fontSize: 43,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF173B70),
+                                color: Color(0xFF302344),
                               ),
                             ),
                             Text(
                               _isRunning ? 'Stay focused' : 'Ready to focus?',
                               style: const TextStyle(
-                                color: Color(0xFF8092AA),
+                                color: Color(0xFF796B89),
                                 fontSize: 12,
                               ),
                             ),
@@ -422,7 +421,7 @@ class _FocusHomePageState extends State<FocusHomePage> {
                         ),
                         label: Text(_isRunning ? 'Pause' : 'Start'),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF2563B8),
+                          backgroundColor: const Color(0xFF8B5CF6),
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 25,
@@ -439,9 +438,9 @@ class _FocusHomePageState extends State<FocusHomePage> {
                         icon: const Icon(Icons.refresh),
                         label: const Text('Reset'),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF2563B8),
+                          foregroundColor: const Color(0xFF8B5CF6),
                           side: const BorderSide(
-                            color: Color(0xFF2563B8),
+                            color: Color(0xFF8B5CF6),
                           ),
                           padding: const EdgeInsets.symmetric(
                             horizontal: 18,
@@ -490,7 +489,7 @@ class _FocusHomePageState extends State<FocusHomePage> {
                 const Text(
                   'Study Sessions',
                   style: TextStyle(
-                    color: Color(0xFF173B70),
+                    color: Color(0xFF302344),
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
                   ),
@@ -498,7 +497,7 @@ class _FocusHomePageState extends State<FocusHomePage> {
                 Text(
                   '${_completedSessions.length} completed',
                   style: const TextStyle(
-                    color: Color(0xFF8092AA),
+                    color: Color(0xFF796B89),
                     fontSize: 12,
                   ),
                 ),
@@ -518,13 +517,13 @@ class _FocusHomePageState extends State<FocusHomePage> {
                     Icon(
                       Icons.menu_book_rounded,
                       size: 38,
-                      color: Color(0xFF8EABD0),
+                      color: Color(0xFFA78BFA),
                     ),
                     SizedBox(height: 10),
                     Text(
                       'No study sessions yet',
                       style: TextStyle(
-                        color: Color(0xFF71839B),
+                        color: Color(0xFF796B89),
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -532,7 +531,7 @@ class _FocusHomePageState extends State<FocusHomePage> {
                     Text(
                       'Your completed sessions will appear here.',
                       style: TextStyle(
-                        color: Color(0xFF9AA9BC),
+                        color: Color(0xFF9A8EAA),
                         fontSize: 12,
                       ),
                     ),
@@ -555,10 +554,10 @@ class _FocusHomePageState extends State<FocusHomePage> {
                     child: Row(
                       children: [
                         const CircleAvatar(
-                          backgroundColor: Color(0xFFE7F0FF),
+                          backgroundColor: Color(0xFFEDE5FF),
                           child: Icon(
                             Icons.menu_book_rounded,
-                            color: Color(0xFF3478CE),
+                            color: Color(0xFF8B5CF6),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -566,14 +565,14 @@ class _FocusHomePageState extends State<FocusHomePage> {
                           child: Text(
                             _completedSessions[index],
                             style: const TextStyle(
-                              color: Color(0xFF173B70),
+                              color: Color(0xFF302344),
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
                         const Icon(
                           Icons.check_circle,
-                          color: Color(0xFF42A878),
+                          color: Color(0xFF6D28D9),
                         ),
                       ],
                     ),
@@ -587,7 +586,7 @@ class _FocusHomePageState extends State<FocusHomePage> {
             const Text(
               'AI Study Assistant',
               style: TextStyle(
-                color: Color(0xFF173B70),
+                color: Color(0xFF302344),
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
               ),
@@ -607,14 +606,14 @@ class _FocusHomePageState extends State<FocusHomePage> {
                     children: [
                       Icon(
                         Icons.smart_toy_rounded,
-                        color: Color(0xFF3478CE),
+                        color: Color(0xFF8B5CF6),
                         size: 25,
                       ),
                       SizedBox(width: 8),
                       Text(
                         'Your AI Coach',
                         style: TextStyle(
-                          color: Color(0xFF173B70),
+                          color: Color(0xFF302344),
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -624,7 +623,7 @@ class _FocusHomePageState extends State<FocusHomePage> {
                   Text(
                     _assistantReply,
                     style: const TextStyle(
-                      color: Color(0xFF607795),
+                      color: Color(0xFF62566F),
                       height: 1.5,
                     ),
                   ),
@@ -634,12 +633,12 @@ class _FocusHomePageState extends State<FocusHomePage> {
                     decoration: InputDecoration(
                       hintText: 'Ask your AI coach...',
                       filled: true,
-                      fillColor: const Color(0xFFF3F7FD),
+                      fillColor: const Color(0xFFF7F5FC),
                       suffixIcon: IconButton(
                         onPressed: _sendPrompt,
                         icon: const Icon(
                           Icons.send_rounded,
-                          color: Color(0xFF2563B8),
+                          color: Color(0xFF8B5CF6),
                         ),
                       ),
                       border: OutlineInputBorder(
@@ -663,7 +662,7 @@ class _FocusHomePageState extends State<FocusHomePage> {
                 icon: const Icon(Icons.bar_chart_rounded),
                 label: const Text('View Study Summary'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2563B8),
+                  backgroundColor: const Color(0xFF8B5CF6),
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(15),
@@ -694,14 +693,14 @@ class _FocusHomePageState extends State<FocusHomePage> {
         children: [
           Icon(
             icon,
-            color: const Color(0xFF3478CE),
+            color: const Color(0xFF8B5CF6),
             size: 27,
           ),
           const SizedBox(height: 8),
           Text(
             value,
             style: const TextStyle(
-              color: Color(0xFF173B70),
+              color: Color(0xFF302344),
               fontSize: 24,
               fontWeight: FontWeight.bold,
             ),
@@ -709,7 +708,7 @@ class _FocusHomePageState extends State<FocusHomePage> {
           Text(
             title,
             style: const TextStyle(
-              color: Color(0xFF8092AA),
+              color: Color(0xFF796B89),
               fontSize: 12,
             ),
           ),

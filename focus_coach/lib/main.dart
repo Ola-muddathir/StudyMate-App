@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:fluttertoast/fluttertoast.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'agent_service.dart';
 import 'stats_screen.dart';
@@ -62,6 +63,35 @@ class _FocusHomePageState extends State<FocusHomePage> {
   String _assistantReply =
       'Hello! I am your AI study assistant. How can I help you?';
 
+  static const String _sessionsStorageKey = 'completed_sessions';
+  static const String _minutesStorageKey = 'total_minutes';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSavedSessions();
+  }
+
+  Future<void> _loadSavedSessions() async {
+    final prefs = await SharedPreferences.getInstance();
+    final savedSessions = prefs.getStringList(_sessionsStorageKey) ?? [];
+    final savedMinutes = prefs.getInt(_minutesStorageKey) ?? 0;
+
+    if (!mounted) return;
+    if (_completedSessions.isEmpty && _totalMinutes == 0) {
+      setState(() {
+        _completedSessions.addAll(savedSessions);
+        _totalMinutes = savedMinutes;
+      });
+    }
+  }
+
+  Future<void> _saveSessions() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_sessionsStorageKey, _completedSessions);
+    await prefs.setInt(_minutesStorageKey, _totalMinutes);
+  }
+
   @override
   void dispose() {
     _timer?.cancel();
@@ -102,8 +132,14 @@ class _FocusHomePageState extends State<FocusHomePage> {
           _isRunning = false;
         });
 
+        _addSession(
+          '$_currentSubject ($_plannedMinutes min)',
+          minutes: _plannedMinutes,
+          showToast: false,
+        );
+
         Fluttertoast.showToast(
-          msg: 'Focus session completed!',
+          msg: 'Focus session completed & saved!',
         );
       } else {
         setState(() {
@@ -152,29 +188,44 @@ class _FocusHomePageState extends State<FocusHomePage> {
     _startTimer();
   }
 
-  void _addSession(String title) {
+  int _extractMinutesFromTitle(String title) {
+    final match = RegExp(
+      r'(\d+)\s*(?:min|mins|minute|minutes)\b',
+      caseSensitive: false,
+    ).firstMatch(title);
+    final parsed = match != null ? int.tryParse(match.group(1)!) : null;
+    return (parsed != null && parsed > 0) ? parsed : _plannedMinutes;
+  }
+
+  void _addSession(String title, {int? minutes, bool showToast = true}) {
     final sessionTitle = title.trim();
 
     if (sessionTitle.isEmpty) return;
 
+    final sessionMinutes = minutes ?? _extractMinutesFromTitle(sessionTitle);
+
     setState(() {
       _completedSessions.add(sessionTitle);
-      _totalMinutes += _plannedMinutes;
+      _totalMinutes += sessionMinutes;
     });
 
-    Fluttertoast.showToast(msg: 'Study session saved!');
+    unawaited(_saveSessions());
+
+    if (showToast) {
+      Fluttertoast.showToast(msg: 'Study session saved!');
+    }
   }
 
   Color _getThemeColor(String colorName) {
     switch (colorName.toUpperCase()) {
       case 'BLUE':
-        return const Color(0xFFFFFFFF);
+        return const Color(0xFFE3F2FD);
       case 'GREEN':
-        return const Color(0xFFF7F5FC);
+        return const Color(0xFFE8F5E9);
       case 'PURPLE':
-        return const Color(0xFFF7F5FC);
+        return const Color(0xFFF3E8FF);
       case 'YELLOW':
-        return const Color(0xFFF7F5FC);
+        return const Color(0xFFFFF8E1);
       case 'WHITE':
         return Colors.white;
       default:
